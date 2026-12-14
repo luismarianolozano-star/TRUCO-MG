@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Truco Argentino P2P</title>
+  <link rel="stylesheet" href="./css/base.css" />
+  <link rel="stylesheet" href="./css/lobby.css" />
+  <link rel="stylesheet" href="./css/mesa.css" />
+  <script src="./js/peerjs.min.js"></script>
+</head>
+<body>
+  <main class="app">
+    <!-- PANTALLA 1: INICIO Y CONFIGURACIÓN -->
+    <section id="pantalla-inicio" class="tarjeta">
+      <header class="encabezado">
+        <h1>Truco Argentino</h1>
+        <span class="badge">A 30 Puntos • Wi-Fi P2P</span>
+      </header>
+
+      <div class="campo">
+        <label for="input-nombre">Tu nombre</label>
+        <input id="input-nombre" type="text" placeholder="Ej: Martín" maxlength="14" autocomplete="off" />
+      </div>
+
+      <!-- Selector de Avatar / Selfie -->
+      <div class="campo">
+        <label>Tu foto o personaje</label>
+        <div class="selector-avatar">
+          <div id="preview-avatar" class="avatar-circulo grande">🤠</div>
+          <div class="avatar-controles">
+            <label for="input-foto" class="btn-camara">📸 Sacar Selfie / Foto</label>
+            <input id="input-foto" type="file" accept="image/*" capture="user" class="oculto" />
+            <div id="lista-presets" class="presets-fila"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botones principales -->
+      <div id="menu-principal" class="grupo-botones">
+        <button id="btn-abrir-crear" class="btn primario">Crear Partida</button>
+        <button id="btn-abrir-unir" class="btn secundario">Unirse a Partida</button>
+      </div>
+
+      <!-- Submenú Crear Partida (Solo visible al tocar Crear) -->
+      <div id="panel-crear" class="subpanel oculto">
+        <h3>Configurar Mesa</h3>
+        
+        <div class="campo">
+          <label>Modalidad</label>
+          <div class="selector-opciones" id="selector-modalidad">
+            <button type="button" class="opcion activa" data-valor="1">1 vs 1</button>
+            <button type="button" class="opcion" data-valor="2">2 vs 2</button>
+            <button type="button" class="opcion" data-valor="3">3 vs 3</button>
+          </div>
+        </div>
+
+        <div class="campo">
+          <label>Regla de Flor</label>
+          <div class="selector-opciones" id="selector-flor">
+            <button type="button" class="opcion activa" data-valor="true">Con Flor</button>
+            <button type="button" class="opcion" data-valor="false">Sin Flor</button>
+          </div>
+        </div>
+
+        <div class="fila-acciones">
+          <button id="btn-volver-crear" class="btn fantasma">Volver</button>
+          <button id="btn-confirmar-crear" class="btn primario">Abrir Sala</button>
+        </div>
+      </div>
+
+      <!-- Submenú Unirse (Solo visible al tocar Unirse) -->
+      <div id="panel-unir" class="subpanel oculto">
+        <h3>Ingresar a una Mesa</h3>
+        <div class="campo">
+          <label for="input-codigo">Código de 4 letras</label>
+          <input id="input-codigo" type="text" placeholder="Ej: A1B2" maxlength="4" style="text-transform: uppercase;" />
+        </div>
+        <div class="fila-acciones">
+          <button id="btn-volver-unir" class="btn fantasma">Volver</button>
+          <button id="btn-conectar" class="btn primario">Entrar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANTALLA 2: SALA DE ESPERA (LOBBY) -->
+    <section id="pantalla-lobby" class="tarjeta oculto">
+      <div class="info-sala">
+        <div>
+          <span class="etiqueta">CÓDIGO DE SALA</span>
+          <strong id="lbl-codigo" class="codigo-grande">----</strong>
+        </div>
+        <div class="reglas-activas">
+          <span id="lbl-modalidad" class="pill">1 vs 1</span>
+          <span id="lbl-flor" class="pill">Con Flor</span>
+          <span class="pill">30 Pts</span>
+        </div>
+      </div>
+
+      <div class="equipos-grid">
+        <div class="columna-equipo">
+          <h4>Equipo 1 (Nosotros)</h4>
+          <ul id="lista-equipo-1" class="lista-jugadores"></ul>
+        </div>
+        <div class="columna-equipo">
+          <h4>Equipo 2 (Ellos)</h4>
+          <ul id="lista-equipo-2" class="lista-jugadores"></ul>
+        </div>
+      </div>
+
+      <button id="btn-cambiar-equipo" class="btn secundario">Cambiar de Equipo</button>
+      
+      <!-- Solo visible y habilitado para el Anfitrión cuando se llena el cupo -->
+      <button id="btn-empezar" class="btn primario oculto" disabled>Esperando jugadores...</button>
+    </section>
+
+       <!-- PANTALLA 3: MESA DE JUEGO -->
+        <!-- PANTALLA 3: MESA DE JUEGO -->
+    <section id="pantalla-mesa" class="mesa-contenedor oculto">
+      <!-- Marcador grande y claro -->
+      <header class="marcador">
+        <div id="caja-eq1" class="equipo-caja">
+          <span class="eq-titulo">EQUIPO 1</span>
+          <small id="nombres-eq1" class="eq-nombres">---</small>
+          <strong id="pts-eq1" class="eq-puntos">0</strong>
+          <span id="estado-pts-1" class="eq-malas">MALAS (0/15)</span>
+        </div>
+
+        <div class="centro-marcador">
+          <button id="btn-voz" class="pill-tanto" style="cursor:pointer; border:none;">🔊 Voz</button>
+          <span id="lbl-baza" class="pill-baza">BAZA 1</span>
+          <span id="lbl-envido" class="pill-tanto">Envido: --</span>
+          <span id="lbl-flor-mesa" class="pill-tanto flor oculto">Flor: --</span>
+        </div>
+
+        <div id="caja-eq2" class="equipo-caja">
+          <span class="eq-titulo">EQUIPO 2</span>
+          <small id="nombres-eq2" class="eq-nombres">---</small>
+          <strong id="pts-eq2" class="eq-puntos">0</strong>
+          <span id="estado-pts-2" class="eq-malas">MALAS (0/15)</span>
+        </div>
+      </header>
+
+      <!-- Banner de aviso de cantos -->
+      <div id="aviso-canto" class="aviso-canto oculto"></div>
+
+      <!-- Paño central -->
+       <!-- MESA OVALADA CON JUGADORES SENTADOS ALREDEDOR -->
+      <div class="escena-mesa">
+        <div class="mesa-ovalo">
+          <!-- Asientos de los jugadores alrededor -->
+          <div id="asientos-mesa" class="asientos-capa"></div>
+
+          <!-- Cartas tiradas en la baza actual en el centro -->
+          <div id="cartas-jugadas" class="centro-pano"></div>
+        </div>
+      </div>
+
+      <!-- Cartel guía: qué tiene que hacer el jugador ahora -->
+      <div id="guia-accion" class="guia-accion">Esperando...</div>
+
+      <!-- Mis 3 cartas -->
+      <div id="mis-cartas" class="mano-jugador"></div>
+
+      <!-- Botón grande de confirmar tiro (aparece al elegir una carta) -->
+      <button id="btn-confirmar-tiro" class="btn-tirar-confirmar oculto">TIRAR CARTA SELECCIONADA</button>
+
+      <!-- Botones dinámicos de cantos -->
+      <div id="zona-cantos" class="zona-cantos"></div>
+
+      <!-- Botón Irse al Mazo -->
+      <button id="btn-mazo" class="btn-mazo-chico">Irse al mazo</button>
+
+      <!-- MODAL DE VICTORIA AL LLEGAR A 30 PUNTOS -->
+      <div id="modal-victoria" class="modal-victoria oculto">
+        <div class="modal-contenido">
+          <span class="trofeo">🏆</span>
+          <h2 id="titulo-victoria">¡GANÓ EL EQUIPO 1!</h2>
+          <p id="detalle-victoria">30 a 24 puntos</p>
+          <button id="btn-revancha" class="btn primario">Jugar Revancha</button>
+        </div>
+      </div>
+    </section>
+
+
+  </main>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
